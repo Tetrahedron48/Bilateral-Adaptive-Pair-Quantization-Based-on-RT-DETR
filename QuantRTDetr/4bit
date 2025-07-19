@@ -1,0 +1,143 @@
+D:\anaconda\envs\pytorch\python.exe D:\python\project\QuantRTDetr_stu\QuantRTDetr\advanced_ptq_rtdetr.py
+C:\Users\86185\AppData\Roaming\Python\Python311\site-packages\torchvision\io\image.py:13: UserWarning: Failed to load image Python extension: '[WinError 127] 找不到指定的程序。'If you don't plan on using image functionality from `torchvision.io`, you can ignore this warning. Otherwise, there might be something wrong with your environment. Did you have `libjpeg` or `libpng` installed before building `torchvision` from source?
+  warn(
+config rtdetr model based on config...
+Load PResNet18 state_dict
+loading annotations into memory...
+Done (t=0.00s)
+creating index...
+index created!
+loading annotations into memory...
+Done (t=0.52s)
+creating index...
+index created!
+import pre_trained weight from resume...
+resume from pre_model/rtdetr_r18vd_dec3_6x_coco_from_paddle.pth
+Loading ema.state_dict
+Weight Qconfig:
+    FakeQuantize: FixedFakeQuantize Params: {}
+    Oberver:      MinMaxObserver Params: Symmetric: True / Bitwidth: 4 / Per channel: False / Pot scale: False / Extra kwargs: {}
+Activation Qconfig:
+    FakeQuantize: FixedFakeQuantize Params: {}
+    Oberver:      EMAMSEObserver Params: Symmetric: True / Bitwidth: 4 / Per channel: False / Pot scale: False / Extra kwargs: {}
+Total Modules: 450, Conv: 69, Linear: 39
+[MQBENCH] INFO: Enable observer and Disable quantize.
+Start calib...
+C:\Users\86185\AppData\Roaming\Python\Python311\site-packages\torchvision\io\image.py:13: UserWarning: Failed to load image Python extension: '[WinError 127] 找不到指定的程序。'If you don't plan on using image functionality from `torchvision.io`, you can ignore this warning. Otherwise, there might be something wrong with your environment. Did you have `libjpeg` or `libpng` installed before building `torchvision` from source?
+  warn(
+D:\anaconda\envs\pytorch\Lib\site-packages\mqbench-0.0.6-py3.6.egg\mqbench\observer.py:642: UserWarning: _aminmax is deprecated as of PyTorch 1.11 and will be removed in a future release. Use aminmax instead. This warning will only appear once per process. (Triggered internally at C:\actions-runner\_work\pytorch\pytorch\pytorch\aten\src\ATen\native\ReduceAllOps.cpp:72.)
+  min_val_cur, max_val_cur = torch._aminmax(x)
+Calib:  [0/1]  eta: 0:02:32    time: 152.2164  data: 2.9401
+Calib: Total time: 0:02:32 (152.5972 s / it)
+Calib time 0:02:32
+[MQBENCH] INFO: Disable observer and Enable quantize.
+C:\Users\86185\AppData\Roaming\Python\Python311\site-packages\torchvision\io\image.py:13: UserWarning: Failed to load image Python extension: '[WinError 127] 找不到指定的程序。'If you don't plan on using image functionality from `torchvision.io`, you can ignore this warning. Otherwise, there might be something wrong with your environment. Did you have `libjpeg` or `libpng` installed before building `torchvision` from source?
+  warn(
+Reconstruction for layer QuantConv2d: 0.0600244402885437-->0.05628407001495361
+Reconstruction for layer QuantConv2d: 0.03866422176361084-->0.03806805610656738
+Reconstruction for layer QuantConv2d: 0.05194258689880371-->0.050415992736816406
+Reconstruction for layer QuantConv2d: 0.05241304636001587-->0.05206000804901123
+Reconstruction for layer QuantConv2d: 0.03459930419921875-->0.026645898818969727
+Reconstruction for layer QuantConv2d: 0.06703829765319824-->0.05947732925415039
+Reconstruction for layer QuantConv2d: 0.0691826343536377-->0.05952101945877075
+Reconstruction for layer QuantConv2d: 0.035238027572631836-->0.033771514892578125
+Reconstruction for layer QuantConv2d: 0.09439271688461304-->0.09232127666473389                9
+Reconstruction for layer QuantConv2d: 0.02167898416519165-->0.017352700233459473
+Reconstruction for layer QuantConv2d: 0.07762587070465088-->0.06932663917541504
+Reconstruction for layer QuantConv2d: 0.04832112789154053-->0.040145814418792725
+Reconstruction for layer QuantConv2d: 0.062234699726104736-->0.05687779188156128
+Reconstruction for layer QuantConv2d: 0.21209853887557983-->0.20606708526611328                 14
+Reconstruction for layer QuantConv2d: 0.023630976676940918-->0.018007397651672363
+Reconstruction for layer QuantConv2d: 0.0820658802986145-->0.07322752475738525
+Reconstruction for layer QuantConv2d: 0.037003517150878906-->0.028858542442321777
+Reconstruction for layer QuantConv2d: 0.052983760833740234-->0.04522925615310669
+Reconstruction for layer QuantConv2d: 0.2782612442970276-->0.2688331604003906                   19
+Reconstruction for layer QuantConv2d: 0.021301627159118652-->0.016296029090881348
+Reconstruction for layer QuantConv2d: 0.04570728540420532-->0.03774559497833252
+Reconstruction for layer QuantConv2d: 0.0954166054725647-->0.08110904693603516
+Reconstruction for layer QuantConv2d: 0.05032193660736084-->0.036489129066467285
+Reconstruction for layer QuantConv2d: 0.017268121242523193-->0.015893161296844482
+Reconstruction for layer QuantConv2d: 0.018540024757385254-->0.017280638217926025
+Reconstruction for layer QuantConv2d: 0.028052687644958496-->0.02633488178253174
+Reconstruction for layer QuantLinear: 0.02107393741607666-->0.020498335361480713
+Reconstruction for layer QuantLinear: 0.007771849632263184-->0.007256627082824707
+Reconstruction for layer QuantLinear: 0.008017659187316895-->0.0074127912521362305
+Reconstruction for layer QuantLinear: 0.011756181716918945-->0.01109778881072998
+Reconstruction for layer QuantLinear: 0.030268192291259766-->0.029398620128631592
+Reconstruction for layer QuantLinear: 0.02545166015625-->0.024071335792541504
+Reconstruction for layer QuantLinear: 0.016056597232818604-->0.01560276746749878
+Reconstruction for layer QuantLinear: 0.013612151145935059-->0.012702465057373047
+Reconstruction for layer QuantLinear: 0.009821116924285889-->0.009133994579315186
+Reconstruction for layer QuantLinear: 0.013433456420898438-->0.01275402307510376
+Reconstruction for layer QuantLinear: 0.01712501049041748-->0.0162009596824646
+Reconstruction for layer QuantLinear: 0.0321202278137207-->0.030543208122253418
+Reconstruction for layer QuantLinear: 0.0042226314544677734-->0.003949940204620361
+Reconstruction for layer QuantLinear: 0.021449387073516846-->0.020454764366149902
+Reconstruction for layer QuantLinear: 0.010513782501220703-->0.009774923324584961
+Reconstruction for layer QuantLinear: 0.012515485286712646-->0.011770009994506836
+Reconstruction for layer QuantLinear: 0.018685579299926758-->0.01772826910018921
+Reconstruction for layer QuantLinear: 0.01616603136062622-->0.01523977518081665
+Reconstruction for layer QuantLinear: 0.052617669105529785-->0.052617669105529785
+Reconstruction for layer QuantLinear: 0.27196186780929565-->0.2703971862792969               20
+Reconstruction for layer QuantLinear: 0.022472262382507324-->0.021308183670043945
+Reconstruction for layer QuantLinear: 0.0004432201385498047-->0.00040394067764282227
+Reconstruction for layer QuantLinear: 0.009611010551452637-->0.008534550666809082
+Reconstruction for layer QuantLinear: 0.009964942932128906-->0.009404420852661133
+Reconstruction for layer QuantLinear: 0.19567495584487915-->0.19567495584487915              25
+Reconstruction for layer QuantLinear:
+Reconstruction for layer QuantLinear:
+Reconstruction for layer QuantLinear: 0.0003764629364013672-->0.00033736228942871094
+Reconstruction for layer QuantLinear: 0.03624457120895386-->0.03488725423812866
+Reconstruction for layer QuantLinear: 0.036462604999542236-->0.035534441471099854
+Reconstruction for layer QuantLinear: 0.1629277467727661-->0.1629277467727661                31
+Reconstruction for layer QuantLinear: 0.018843770027160645-->0.017503440380096436
+Reconstruction for layer QuantLinear: 0.026728391647338867-->0.025716781616210938
+Reconstruction for layer QuantLinear: 0.1660696268081665-->0.1660696268081665                34
+Reconstruction for layer QuantLinear: 0.016746997833251953-->0.015111446380615234
+Reconstruction for layer QuantLinear: 0.04918074607849121-->0.04847288131713867
+Reconstruction for layer QuantLinear: 0.09172666072845459-->0.09172666072845459              37
+Reconstruction for layer QuantConv2d: 0.04530608654022217-->0.04435253143310547
+Reconstruction for layer QuantConv2d: 0.04013395309448242-->0.039572954177856445
+Reconstruction for layer QuantConv2d: 0.03379631042480469-->0.02706313133239746
+Reconstruction for layer QuantLinear: 0.0071991682052612305-->0.006563305854797363
+Reconstruction for layer QuantLinear: 0.05261373519897461-->0.05028963088989258
+Reconstruction for layer QuantConv2d: 0.008369624614715576-->0.007543206214904785
+Reconstruction for layer QuantConv2d: 0.03201019763946533-->0.030988574028015137
+Reconstruction for layer QuantConv2d: 0.0159909725189209-->0.01523745059967041
+Reconstruction for layer QuantConv2d: 0.02908504009246826-->0.027975738048553467
+Reconstruction for layer QuantConv2d: 0.017142653465270996-->0.016240954399108887
+Reconstruction for layer QuantConv2d: 0.026116907596588135-->0.025779247283935547
+Reconstruction for layer QuantConv2d: 0.023764371871948242-->0.022334635257720947
+Reconstruction for layer QuantConv2d: 0.03082573413848877-->0.030354440212249756
+Reconstruction for layer QuantConv2d: 0.02234184741973877-->0.021245837211608887
+Reconstruction for layer QuantConv2d: 0.026935577392578125-->0.026445746421813965
+Reconstruction for layer QuantConv2d: 0.03252267837524414-->0.03148651123046875
+Reconstruction for layer QuantConv2d: 0.013119339942932129-->0.01260608434677124
+Reconstruction for layer QuantConv2d: 0.01739323139190674-->0.01684349775314331
+Reconstruction for layer QuantConv2d: 0.024727463722229004-->0.023579001426696777
+Reconstruction for layer QuantConv2d: 0.017886996269226074-->0.01766103506088257
+Reconstruction for layer QuantConv2d: 0.030224919319152832-->0.028873562812805176
+Reconstruction for layer QuantConv2d: 0.024347782135009766-->0.02401190996170044
+Reconstruction for layer QuantConv2d: 0.028619050979614258-->0.027489900588989258
+Reconstruction for layer QuantConv2d: 0.025257587432861328-->0.02508413791656494
+Reconstruction for layer QuantConv2d: 0.0373997688293457-->0.036222219467163086
+Reconstruction for layer QuantConv2d: 0.013324260711669922-->0.012443184852600098
+Reconstruction for layer QuantConv2d: 0.009087860584259033-->0.008426070213317871
+Reconstruction for layer QuantConv2d: 0.0218503475189209-->0.02111053466796875
+Reconstruction for layer QuantConv2d: 0.04989653825759888-->0.048540592193603516
+Reconstruction for layer QuantConv2d: 0.02395772933959961-->0.02303755283355713
+Reconstruction for layer QuantConv2d: 0.01632547378540039-->0.01615285873413086
+Reconstruction for layer QuantConv2d: 0.04023563861846924-->0.03887975215911865
+Reconstruction for layer QuantConv2d: 0.037873148918151855-->0.037556469440460205
+Reconstruction for layer QuantConv2d: 0.028217792510986328-->0.027201473712921143
+Reconstruction for layer QuantConv2d: 0.02886253595352173-->0.02853560447692871
+Reconstruction for layer QuantConv2d: 0.02989262342453003-->0.028994977474212646
+Reconstruction for layer QuantConv2d: 0.03668022155761719-->0.03521245718002319
+Reconstruction for layer QuantConv2d: 0.03808486461639404-->0.03682756423950195
+Reconstruction for layer QuantConv2d: 0.01631331443786621-->0.015422344207763672
+Reconstruction for layer QuantConv2d: 0.02049541473388672-->0.020294904708862305
+Reconstruction for layer QuantConv2d: 0.034136056900024414-->0.032684922218322754
+Reconstruction for layer QuantConv2d: 0.04781895875930786-->0.04718482494354248
+Reconstruction for layer QuantConv2d: 0.036261916160583496-->0.03495669364929199
+Reconstruction for layer QuantConv2d: 0.05050158500671387-->0.049970388412475586
+Reconstruction for layer QuantConv2d: 0.06425511837005615-->0.06269395351409912

@@ -15,12 +15,13 @@ import numpy as np
 #from ...plot import generate_num_image_total_layer
 from QuantRTDetr.utils.data_utils import save_inp_oup_data, save_oup_data, GetLayerInpOut_T, save_grad_data, \
     GetLayerInpOut_train
+from ...plot import generate_num_image_total_layer, generate_weight_image
 
 _ADAROUND_SUPPORT_TYPE = (torch.nn.Conv2d, torch.nn.Linear)
 _FUSED_TYPE = (nniqat.ConvBnReLU2d, nniqat.ConvBn2d)
 _WEIGHTS_MODULE_TYPE = (torch.nn.Conv2d, torch.nn.Linear)
 
-def layer_reconstruction(model, layer, teacher_model, T_module,inp_Gs,out_Gs,layer_i,type,device:str,cali_data: torch.Tensor,target,
+def layer_reconstruction(model, layer, teacher_model, T_module,layer_i,type,device:str,cali_data: torch.Tensor,
                          batch_size: int = 32, iters: int = 20000, weight: float = 0.001, opt_mode: str = 'cs',
                          asym: bool = False, include_act_func: bool = True, b_range: tuple = (20, 2),
                          warmup: float = 0.0, act_quant: bool = False, weight_quant: bool = False, lr: float = 4e-5, p: float = 2.0,
@@ -34,11 +35,6 @@ def layer_reconstruction(model, layer, teacher_model, T_module,inp_Gs,out_Gs,lay
 
 
     loss_mode = 'none'
-    rec_loss = opt_mode
-
-    loss_func = LossFunction(layer, round_loss=loss_mode, weight=weight,
-                             max_count=iters, rec_loss=rec_loss, b_range=b_range,
-                             decay_start=0, warmup=warmup, p=p)
 
     model = model.to(device)
     teacher_model = teacher_model.to(device)
@@ -46,35 +42,32 @@ def layer_reconstruction(model, layer, teacher_model, T_module,inp_Gs,out_Gs,lay
     # Save data before optimizing the rounding获取的是fpmodel的输出
     cached_inps, cached_outs = save_inp_oup_data(model, layer, teacher_model, T_module,
                                                  cali_data, asym, act_quant, weight_quant, batch_size, last_stage=last_stage)
-    if type=='decoder':
-        optimizer_G = torch.optim.Adam(filter(lambda p: p.requires_grad, model.decoder.parameters()), lr=lr)
-        scheduler_G = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer_G, T_max=iters, eta_min=0.)
-
-        out_B=save_oup_data(teacher_model.decoder, T_module, inp_Gs, asym, act_quant, weight_quant, batch_size)
-        device = next(teacher_model.parameters()).device
-        get_qout=GetLayerInpOut_train(model.decoder,layer,device=device, asym=asym, act_quant=act_quant, weight_quant=weight_quant)
 
     if cached_inps == None or cached_outs == None:
         print()#输出换行
         return False
+
     if opt_mode != 'mse' and opt_mode != 'cs':
-        cached_grads = save_grad_data(model, layer, cali_data, act_quant=act_quant, batch_size=batch_size)
+        cached_grads = save_grad_data(model, layer, cali_data, act_quant=act_quant,weight_quant=weight_quant, batch_size=batch_size)
     else:
         cached_grads = None
 
-    print("\n第", layer_i, "层的type:", type)
+    # if cached_grads== None:
+    #     opt_mode = 'mse'
+
+    loss_func = LossFunction(layer, round_loss=loss_mode, weight=weight,
+                             max_count=iters, rec_loss=opt_mode, b_range=b_range,
+                             decay_start=0, warmup=warmup, p=p)
+
+    print("\n第", layer_i, "层的type:", type," 误差计算方法:", opt_mode)
     start=time.time()
     for i in range(iters):
         idx = torch.randperm(cached_inps.size(0))[:batch_size]
-        idx_G =random.choice(range(len(inp_Gs)))#随机选择一个全局输入输出对
 
         cur_inp = cached_inps[idx].to(device)
         cur_out = cached_outs[idx].to(device)
-        if type == 'decoder':
-            cur_inp_G = inp_Gs[idx_G]
-            cur_out_G = out_B[idx_G]
-            target_G = []
-            target_G.append(target[idx_G])
+
+
         if opt_mode == 'cs' or opt_mode == 'mse':
             cur_grad = None
         else :
@@ -90,38 +83,17 @@ def layer_reconstruction(model, layer, teacher_model, T_module,inp_Gs,out_Gs,lay
         if scheduler:
             scheduler.step()
 
-        # if type=='backbone':
-        #     model.backbone.eval()
-        #     with torch.no_grad():
-        #         res = model.backbone(cur_inp_G)
-        # if type=='encoder':
-        #     model.encoder.eval()
-        #     with torch.no_grad():
-        #         res = model.encoder(cur_inp_G)
-        if type=='decoder':
-            optimizer_G.zero_grad()
-            model.eval()
-            model.decoder.train()
-            _,out_quant_G = get_qout(cur_inp_G,target_G)
 
-        if type == 'decoder':
-            err_G=torch.nn.functional.mse_loss(out_quant_G.requires_grad_(True), cur_out_G)
-            err_G.backward(retain_graph=True)
-            optimizer_G.step()
-            if scheduler_G:
-                scheduler_G.step()
-        else:
-            err_G=torch.tensor(0.).to(device)
 
-        err= err_L + err_G
+        err= err_L
         if i == 0:
             initial_error = err
-            print("初始局部误差：", err_L.item(), " 初始全局误差：", err_G.item())
+            print("初始误差:", initial_error.item())
             print(err.item(), end="-->")
-            # generate_num_image_total_layer(cur_out, out_quant)
+            # generate_num_image_total_layer(iters,cur_out, out_quant,layer_i,type)
+            # generate_weight_image(iters,layer, layer_i, type)
 
-
-    print(err.item(), end=" ")
+    print(err.item(),end=' ')
 
 
     lr_r= lr
@@ -133,21 +105,13 @@ def layer_reconstruction(model, layer, teacher_model, T_module,inp_Gs,out_Gs,lay
         optimizer_r = torch.optim.Adam(filter(lambda p: p.requires_grad, layer.parameters()), lr=lr_r)
         scheduler_r = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer_r, T_max=iter_r, eta_min=0.)
 
-        if type == 'decoder':
-            optimizer_G_r = torch.optim.Adam(filter(lambda p: p.requires_grad, model.decoder.parameters()), lr=lr_r)
-            scheduler_G_r = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer_G_r, T_max=iter_r, eta_min=0.)
 
         for i in range(iter_r):
             idx = torch.randperm(cached_inps.size(0))[:batch_size]
-            idx_G = random.choice(range(len(inp_Gs)))  # 随机选择一个全局输入输出对
 
             cur_inp = cached_inps[idx].to(device)
             cur_out = cached_outs[idx].to(device)
-            if type == 'decoder':
-                cur_inp_G = inp_Gs[idx_G]
-                cur_out_G = out_B[idx_G]
-                target_G = []
-                target_G.append(target[idx_G])
+
             if opt_mode == 'cs' or opt_mode == 'mse':
                 cur_grad = None
             else:
@@ -163,33 +127,11 @@ def layer_reconstruction(model, layer, teacher_model, T_module,inp_Gs,out_Gs,lay
             if scheduler_r:
                 scheduler_r.step()
 
-            # if type=='backbone':
-            #     model.backbone.eval()
-            #     with torch.no_grad():
-            #         res = model.backbone(cur_inp_G)
-            # if type=='encoder':
-            #     model.encoder.eval()
-            #     with torch.no_grad():
-            #         res = model.encoder(cur_inp_G)
-            if type == 'decoder':
-                optimizer_G.zero_grad()
-                model.eval()
-                model.decoder.train()
-                _, out_quant_G = get_qout(cur_inp_G, target_G)
-
-            if type == 'decoder':
-                err_G = torch.nn.functional.mse_loss(out_quant_G.requires_grad_(True), cur_out_G)
-                err_G.backward(retain_graph=True)
-                optimizer_G_r.step()
-                if scheduler_G_r:
-                    scheduler_G_r.step()
-            else:
-                err_G = torch.tensor(0.).to(device)
-
-            err = err_L + err_G
+            err = err_L
         print("-->"+ str(err.item()), end=" ")
-
-    print("\n最终局部误差：", err_L.item(), " 最终全局误差：", err_G.item())
+    print("\n最终误差:", err.item())
+    # generate_num_image_total_layer(iters,cur_out, out_quant, layer_i, type,after_recon=True)
+    # generate_weight_image(iters, layer, layer_i, type,after_recon=True)
     print("该层重构耗时：", time.time()-start, "s")
     torch.cuda.empty_cache()
     return initial_error.item()

@@ -55,7 +55,9 @@ class LossFunction:
         elif self.rec_loss == 'fisher_full':
             a = (pred - tgt).abs()
             grad = grad.abs()
-            batch_dotprod = torch.sum(a * grad, (1, 2, 3)).view(-1, 1, 1, 1)
+            batch_dotprod = torch.sum(a * grad, dim=tuple(range(1, a.dim())))
+            num_expand_dims = a.dim() - 1
+            batch_dotprod=batch_dotprod.view(-1, *(1,) * num_expand_dims)
             rec_loss = (batch_dotprod * a * grad).mean() / 100
         elif self.rec_loss == 'cs':
             rec_loss=torch_cosine_similarity_as_loss(y_pred=pred, y_real=tgt)

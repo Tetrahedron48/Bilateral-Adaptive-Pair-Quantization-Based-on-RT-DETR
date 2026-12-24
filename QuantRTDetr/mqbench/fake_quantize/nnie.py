@@ -21,28 +21,16 @@ class NNIEFakeQuantize(QuantizeBase):
 
 
 class NNIEQuantizeFunc(torch.autograd.Function):
-    # @staticmethod
-    # def forward(ctx, x, data_max):
-    #     z = (16 * torch.log2(data_max.double())).round() - 127
-    #     x = x.double()
-    #     pos_idx = x > 2 ** ((z - 16) / 16)
-    #     neg_idx = x < - 2 ** ((z + 1 - 16) / 16)
-    #     zero_idx = (x >= - 2 ** ((z + 1 - 16) / 16)) & (x < 2 ** ((z - 16) / 16))
-    #     x[zero_idx] = 0
-    #     x[pos_idx] = 2 ** ((torch.clamp(torch.round(16 * torch.log2(x[pos_idx]) - z), 0, 127) + z) / 16)
-    #     x[neg_idx] = - 2 ** ((torch.clamp(torch.round(16 * torch.log2(-x[neg_idx]) - z), 1, 127) + z) / 16)
-    #     x = x.float()
-    #     return x
     @staticmethod
     def forward(ctx, x, data_max):
-        z = (8 * torch.log2(data_max.double())).round() - 7
+        z = (16 * torch.log2(data_max.double())).round() - 127
         x = x.double()
-        pos_idx = x > 2 ** ((z - 8) / 8)
-        neg_idx = x < - 2 ** ((z + 1 - 8) / 8)
-        zero_idx = (x >= - 2 ** ((z + 1 - 8) / 8)) & (x < 2 ** ((z - 8) / 8))
+        pos_idx = x > 2 ** ((z - 16) / 16)
+        neg_idx = x < - 2 ** ((z + 1 - 16) / 16)
+        zero_idx = (x >= - 2 ** ((z + 1 - 16) / 16)) & (x < 2 ** ((z - 16) / 16))
         x[zero_idx] = 0
-        x[pos_idx] = 2 ** ((torch.clamp(torch.round(8 * torch.log2(x[pos_idx]) - z), 0, 7) + z) / 8)
-        x[neg_idx] = - 2 ** ((torch.clamp(torch.round(8 * torch.log2(-x[neg_idx]) - z), 1, 7) + z) / 8)
+        x[pos_idx] = 2 ** ((torch.clamp(torch.round(16 * torch.log2(x[pos_idx]) - z), 0, 127) + z) / 16)
+        x[neg_idx] = - 2 ** ((torch.clamp(torch.round(16 * torch.log2(-x[neg_idx]) - z), 1, 127) + z) / 16)
         x = x.float()
         return x
 

@@ -1,5 +1,6 @@
 import torch
 import torch.nn.functional as F
+from torch.cuda import device
 
 from QuantRTDetr.mqbench.quant_model import set_quant_state
 from QuantRTDetr.mqbench.quant_modules import QuantConv2d, QuantLinear
@@ -55,7 +56,7 @@ def save_oup_data(block, layer, input,
     return outs
 
 def save_grad_data(model, layer, cali_data: torch.Tensor,
-                   damping: float = 1., act_quant: bool = False, batch_size: int = 32,
+                   damping: float = 1., act_quant: bool = False,weight_quant:bool=False, batch_size: int = 32,
                    keep_gpu: bool = True):
     """
     Save gradient data of a particular layer/block over calibration dataset.
@@ -70,12 +71,14 @@ def save_grad_data(model, layer, cali_data: torch.Tensor,
     :return: gradient data
     """
     device = next(model.parameters()).device
-    get_grad = GetLayerGrad(model, layer, device, act_quant=act_quant)
+    get_grad = GetLayerGrad(model, layer, device, act_quant=act_quant,weight_quant=weight_quant)
     cached_batches = []
     torch.cuda.empty_cache()
 
     for i in range(int(cali_data.size(0) / batch_size)):
         cur_grad = get_grad(cali_data[i * batch_size:(i + 1) * batch_size])
+        if cur_grad is None:  # 如果梯度为None，跳过
+            return None
         cached_batches.append(cur_grad.cpu())
 
     cached_grads = torch.cat([x for x in cached_batches])
@@ -160,10 +163,20 @@ class GetLayerInpOut_T:
     def __call__(self, model_input):
         self.model.eval()
         handle = self.layer.register_forward_hook(self.data_saver)
-        if isinstance(self.model, RTDETRTransformer):
-            model_input=model_input
-        else:
-            model_input = model_input.to(self.device)
+
+        def to_device(obj):
+            if isinstance(obj, torch.Tensor):
+                return obj.to(self.device)
+            elif isinstance(obj, dict):
+                return {k: to_device(v) for k, v in obj.items()}
+            elif isinstance(obj, (list, tuple)):
+                return [to_device(x) for x in obj]
+            else:
+                return obj  # 非张量数据保持不变
+
+        model_input = to_device(model_input)
+
+
         with torch.no_grad():
             try:
                 _= self.model(model_input)
@@ -190,7 +203,7 @@ class GetLayerInpOut_train:
         handle = self.layer.register_forward_hook(self.data_saver)
         try:
             self.model.train()
-            _ = self.model(model_input, target)
+            _ = self.model(model_input)
         except StopForwardException:
             pass
         handle.remove()
@@ -226,12 +239,11 @@ class GetLayerInpOut_stage2:
 class GradSaverHook:
     def __init__(self, store_grad=True):
         self.store_grad = store_grad
-        self.stop_backward = True
+        self.stop_backward = False
         self.grad_out = None
 
     def __call__(self, module, grad_input, grad_output):
         if self.store_grad:
-            print("正在保存梯度")
             self.grad_out = grad_output[0]
         if self.stop_backward:
             raise StopForwardException
@@ -239,11 +251,12 @@ class GradSaverHook:
 
 class GetLayerGrad:
     def __init__(self, model, layer,
-                 device: torch.device, act_quant: bool = False):
+                 device: torch.device, act_quant: bool = False,weight_quant: bool = False):
         self.model = model
         self.layer = layer
         self.device = device
         self.act_quant = act_quant
+        self.weight_quant = weight_quant
         self.data_saver = GradSaverHook(True)
 
     def __call__(self, model_input):
@@ -263,22 +276,25 @@ class GetLayerGrad:
                 inputs = model_input.to(self.device)
                 set_quant_state(self.model, act_quant=False, weight_quant=False)
                 out_fp = self.model(inputs)
-                quantize_model_till(self.model, self.layer, self.act_quant)
+                quantize_model_till(self.model, self.layer, self.act_quant,self.weight_quant)
                 out_q = self.model(inputs)
-                loss = F.kl_div(F.log_softmax(out_q['pred_logits'], dim=1), F.softmax(out_fp['pred_logits'], dim=1), reduction='batchmean')
+                loss_l = F.kl_div(F.log_softmax(out_q['pred_logits'], dim=1), F.softmax(out_fp['pred_logits'], dim=1), reduction='batchmean')
+                loss_b=F.mse_loss(out_q['pred_boxes'], out_fp['pred_boxes'])
+                loss = loss_l + loss_b
                 loss.backward()
-                print("反向传播结束")
             except StopForwardException:
                 pass
 
         handle.remove()
         set_quant_state(self.model,False, False)
-        set_quant_state(self.layer,self.act_quant,True )
+        set_quant_state(self.layer,self.act_quant,self.weight_quant )
         self.model.train()
+        if self.data_saver.grad_out is None:
+            return None
         return self.data_saver.grad_out.data
 
 
-def quantize_model_till(model, layer, act_quant: bool = False):
+def quantize_model_till(model, layer, act_quant: bool = False, weight_quant: bool = False):
     """
     We assumes modules are correctly ordered, holds for all models considered
     :param model: quantized_model
@@ -287,7 +303,7 @@ def quantize_model_till(model, layer, act_quant: bool = False):
     set_quant_state(model,False, False)
     for name, module in model.named_modules():
         if isinstance(module, (QuantConv2d, QuantLinear)):
-            set_quant_state(module,act_quant,True )
+            set_quant_state(module,act_quant,weight_quant )
         if module == layer:
             break
 

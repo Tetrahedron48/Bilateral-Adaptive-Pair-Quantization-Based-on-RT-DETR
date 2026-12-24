@@ -4,7 +4,7 @@ import random
 import shutil
 
 # 假设原始图片和标注的路径如下
-coco_images_dir = '../../data/coco/images/val2017/'
+coco_images_dir = '../../data/coco/images/train2017/'
 coco_annotations_file = '../../data/coco/annotations/instances_val2017.json'
 
 # 设置输出目录

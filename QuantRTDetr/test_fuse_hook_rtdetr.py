@@ -14,7 +14,7 @@ from utils.hook import put_hook,save_inp_oup_data
 
 qconfig = {
     'w_observer': 'MinMaxObserver',  # custom weight observer
-    'a_observer': 'EMAMSEObserver',  # custom activation observer
+    'a_observer': 'MinMaxObserver',  # custom activation observer
     'w_fakequantize': 'NNIEFakeQuantize',  # custom weight fake quantize function
     'a_fakequantize': 'NNIEFakeQuantize',  # custom activation fake quantize function
     'w_qscheme': {
@@ -73,11 +73,11 @@ def main(args):
     enable_calibration(q_model)
     solver.calib()
     # 进行验证计算
-    put_hook(wrapped_modules, True, True)
+    put_hook(wrapped_modules[0], True, True)
     solver.setup(q_model)
     enable_quantization(q_model)
     solver.calib()
-    q_inps,q_oups = save_inp_oup_data(wrapped_modules)
+    q_inps,q_oups = save_inp_oup_data(wrapped_modules[0])
     torch.save(q_inps, 'utils/analyse/qmodel_AdaRound_inputs.pth')
     torch.save(q_oups, 'utils/analyse/qmodel_AdaRound_outputs.pth')
 
@@ -88,13 +88,13 @@ def main(args):
     # fp_oups = torch.load('utils/analyse/fpmodel_outputs.pth')
     # q_inps = torch.load('utils/analyse/qmodel_AdaRound_inputs.pth')
     # q_oups = torch.load('utils/analyse/qmodel_AdaRound_outputs.pth')
-
-    # 对比原模型和量化后模型的输入输出
-    loss_analyse_snr(fp_modules, fp_inps, q_inps)
-    # loss_analyse(fp_modules, fp_oups, q_oups)
-    # 进行测试
-    enable_quantization(q_model)
-    #solver.val()
+    #
+    # # 对比原模型和量化后模型的输入输出
+    # loss_analyse_snr(fp_modules, fp_inps, q_inps)
+    # # loss_analyse(fp_modules, fp_oups, q_oups)
+    # # 进行测试
+    # enable_quantization(q_model)
+    # #solver.val()
 
 if __name__=='__main__':
     parser = argparse.ArgumentParser()

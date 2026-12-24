@@ -520,19 +520,19 @@ class RTDETRTransformer(nn.Module):
         # input projection and embedding
         (memory, spatial_shapes, level_start_index) = self._get_encoder_input(feats)
         
-        # # prepare denoising training
-        # if self.training and self.num_denoising > 0:
-        #     denoising_class, denoising_bbox_unact, attn_mask, dn_meta = \
-        #         get_contrastive_denoising_training_group(targets, \
-        #             self.num_classes,
-        #             self.num_queries,
-        #             self.denoising_class_embed,
-        #             num_denoising=self.num_denoising,
-        #             label_noise_ratio=self.label_noise_ratio,
-        #             box_noise_scale=self.box_noise_scale, )
-        # else:
-        #     denoising_class, denoising_bbox_unact, attn_mask, dn_meta = None, None, None, None
-        denoising_class, denoising_bbox_unact, attn_mask, dn_meta = None, None, None, None
+        # prepare denoising training
+        if self.training and self.num_denoising > 0:
+            denoising_class, denoising_bbox_unact, attn_mask, dn_meta = \
+                get_contrastive_denoising_training_group(targets, \
+                    self.num_classes,
+                    self.num_queries,
+                    self.denoising_class_embed,
+                    num_denoising=self.num_denoising,
+                    label_noise_ratio=self.label_noise_ratio,
+                    box_noise_scale=self.box_noise_scale, )
+        else:
+            denoising_class, denoising_bbox_unact, attn_mask, dn_meta = None, None, None, None
+
 
         target, init_ref_points_unact, enc_topk_bboxes, enc_topk_logits = \
             self._get_decoder_input(memory, spatial_shapes, denoising_class, denoising_bbox_unact)

@@ -1,4 +1,7 @@
 import torch.nn as nn
+
+from QuantRTDetr.mqbench.fake_quantize.log import LogQuantizer
+from QuantRTDetr.mqbench.fake_quantize.log_a import LogQuantizer_a
 from QuantRTDetr.mqbench.quant_modules import QuantConv2d, QuantLinear
 from typing import Dict
 from QuantRTDetr.mqbench.utils.scheme import QuantizeScheme
@@ -17,6 +20,10 @@ ObserverDict = {
     'LSQObserver':              LSQObserver,              # Usually used for LSQ.  # noqa: E241
     'MSEObserver':              MSEObserver,                                       # noqa: E241
     'EMAMSEObserver':           EMAMSEObserver,                                    # noqa: E241
+    'LogObserver':              LogObserver,
+    'OptLogObserver':           OptLogObserver,
+    'OptHLogObserver':          OptHLogObserver,
+    'OptHLogWeightObserver':    OptHLogWeightObserver,
 }
 
 FakeQuantizeDict = {
@@ -29,6 +36,8 @@ FakeQuantizeDict = {
     'TqtFakeQuantize':       TqtFakeQuantize,        # TQT                          # noqa: E241
     'AdaRoundFakeQuantize':  AdaRoundFakeQuantize,   # AdaRound                     # noqa: E241
     'QDropFakeQuantize':     QDropFakeQuantize,      # BRECQ & QDrop                # noqa: E241
+    'LogQuantizer':          LogQuantizer,
+    'LogQuantizer_a':        LogQuantizer_a,  # For activation quantization
 }
 
 def create_quantizer(extra_qparams: Dict):

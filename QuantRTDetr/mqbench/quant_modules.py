@@ -3,6 +3,9 @@ import copy
 import torch.nn as nn
 import torch.nn.functional as F
 
+from QuantRTDetr.plot import generate_num_image_total, generate_weight_image_calib
+
+
 class QuantConv2d(nn.Conv2d):
     """
     Class to quantize weights of given convolutional layer
@@ -37,6 +40,7 @@ class QuantConv2d(nn.Conv2d):
         x1 = self.a_quantizer(x)
         w = self.weight
         w1 = self.w_quantizer(self.weight)
+        # generate_num_image_total(self.weight, w1,'weight')
         out = F.conv2d(
             x1,
             w1,
@@ -46,6 +50,8 @@ class QuantConv2d(nn.Conv2d):
             self.dilation, 
             self.groups
         )
+        # out = self.a_quantizer(out)
+        # genrate_num_image_total(out, out_q,'activation')
         return out
 
 
@@ -78,4 +84,6 @@ class QuantLinear(nn.Linear):
         x1 = self.a_quantizer(x)
         w1 = self.w_quantizer(self.weight)
         out = F.linear(x1, weight=w1, bias=self.bias)
+        # out_q = self.a_quantizer(out)
+        # generate_num_image_total(out, out_q)
         return out

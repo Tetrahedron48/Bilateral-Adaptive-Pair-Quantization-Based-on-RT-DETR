@@ -19,31 +19,48 @@ from utils.fuse import fuse_model
 qconfig = {
     # 'w_observer': 'MinMaxObserver',  # custom weight observer
     # 'a_observer': 'MinMaxObserver',  # custom activation observer
-    'w_observer': 'EMAMSEObserver',
-    'a_observer': 'EMAMSEObserver',  # custom activation observer
+
+    'a_observer': 'MSEObserver',
+    # 'w_observer': 'MSEObserver',
+
+    # 'w_observer': 'EMAMSEObserver',
+    # 'a_observer': 'EMAMSEObserver',  # custom activation observer
+
+    # 'w_observer': 'LogObserver',
+    # 'a_observer': 'LogObserver',
+
+    'w_observer': 'OptLogObserver',
+    # 'a_observer': 'OptLogObserver',
+
+    # 'w_observer': 'OptHLogObserver',
+    # 'a_observer': 'OptHLogObserver',
+
+    # 'w_observer': 'OptHLogWeightObserver',
+
     # 'w_fakequantize': 'NNIEFakeQuantize',  # custom weight fake quantize function
     # 'a_fakequantize': 'NNIEFakeQuantize',  # custom activation fake quantize function
-    # 'w_fakequantize': 'AdaRoundFakeQuantize',  # custom weight fake quantize function
-    # 'a_fakequantize': 'AdaRoundFakeQuantpipize',  # custom activation fake quantize function
-    'w_fakequantize': 'FixedFakeQuantize',  # custom weight fake quantize function
+
+    # 'w_fakequantize': 'FixedFakeQuantize',  # custom weight fake quantize function
     'a_fakequantize': 'FixedFakeQuantize',  # custom activation fake quantize function
-    # 'w_fakequantize': 'LearnableFakeQuantize',  # custom weight fake quantize function
-    # 'a_fakequantize': 'LearnableFakeQuantize',  # custom activation fake quantize function
-    # 'w_fakequantize':'DoReFaFakeQuantize', # custom weight fake quantize function
-    # 'a_fakequantize':'DoReFaFakeQuantize', # custom activation fake quantize function
-    # 'w_fakequantize':'PACTFakeQuantize', # custom weight fake quantize function
-    # 'a_fakequantize':'PACTFakeQuantize', # custom activation fake quantize function
+
+    'w_fakequantize': 'LogQuantizer',
+    # 'a_fakequantize': 'LogQuantizer',
+
+    # 'a_fakequantize': 'LogQuantizer_a',
+
     'w_qscheme': {
         'bit': 4,  # custom bitwidth for weight,
         'symmetry': True,  # custom whether quant is symmetric for weight,
         'per_channel': False,  # custom whether quant is per-channel or per-tensor for weight,
         'pot_scale': False,  # custom whether scale is power of two for weight.
+        'iters': 100,
     },
     'a_qscheme': {
-        'bit': 4,  # custom bitwidth for activation,
+        'bit': 32,  # custom bitwidth for activation,
         'symmetry': True,  # custom whether quant is symmetric for activation,
         'per_channel': False,  # custom whether quant is per-channel or per-tensor for activation,
         'pot_scale': False,  # custom whether scale is power of two for activation.
+        # 'iters': 100,
     }
 }
 
@@ -81,54 +98,45 @@ def main(args):
 
 
 
-    # 进行网络的重构，层优化
-    enable_quantization(q_model)
-    # 是否重构
-    if args.reconstruction:
-        calib_dataloader = dist.warp_loader(solver.calib_dataloader, \
-                                            shuffle=solver.calib_dataloader.shuffle)
-        device = "cuda" if torch.cuda.is_available() else "cpu"
-        for data, target in calib_dataloader:
-            calib_data = data.to(device)
-
-            # 递归迁移target中的所有张量
-            def to_device(obj):
-                if isinstance(obj, torch.Tensor):
-                    return obj.to(device)
-                elif isinstance(obj, dict):
-                    return {k: to_device(v) for k, v in obj.items()}
-                elif isinstance(obj, (list, tuple)):
-                    return [to_device(x) for x in obj]
-                else:
-                    return obj  # 非张量数据保持不变
-
-            target = to_device(target)  # 完整迁移target
-        iters = 2000
-        print("Stage One, Q-Act, FP-W")
-        set_quant_state(q_model, act_quant=True, weight_quant=False)
-        kwargs = dict(cali_data=calib_data,target=target, asym=True, warmup=0.2,
-                      act_quant=True, weight_quant=False,
-                      opt_mode='mse', batch_size=2, iters=iters,
-                      weight=0.01, b_range=[20, 2], prob=1.0,
-                      round_mode='learned_hard_sigmoid')
-        error=recon_model(solver, q_model, fp_model, **kwargs)  # 重构模型
-        high_error = [data for data in error if error.index(data) in index_list]
-        low_error = [data for data in error if error.index(data) not in index_list]
-        print("low_error_mean:", np.mean(low_error))
-        print("high_error_mean:", np.mean(high_error))
-
-        print("Stage Two, Q-Act, Q-W")
-        set_quant_state(q_model, act_quant=True, weight_quant=True)
-        kwargs = dict(cali_data=calib_data,target=target, asym=True, warmup=0.2,
-                      act_quant=True, weight_quant=True,
-                      opt_mode='mse', batch_size=2, iters=iters,
-                      weight=0.01, b_range=[20, 2], prob=1.0,
-                      round_mode='learned_hard_sigmoid')
-        error=recon_model(solver, q_model, fp_model, **kwargs)
-        high_error = [data for data in error if error.index(data) in index_list]
-        low_error = [data for data in error if error.index(data) not in index_list]
-        print("low_error_mean:", np.mean(low_error))
-        print("high_error_mean:", np.mean(high_error))
+    # # 进行网络的重构，层优化
+    # enable_quantization(q_model)
+    # # 是否重构
+    # if args.reconstruction:
+    #     calib_dataloader = dist.warp_loader(solver.calib_dataloader, \
+    #                                         shuffle=solver.calib_dataloader.shuffle)
+    #     device = "cuda" if torch.cuda.is_available() else "cpu"
+    #     for data, target in calib_dataloader:
+    #         calib_data = data.to(device)
+    #
+    #     iters_w = 3000
+    #     iters=3000
+    #     print("Stage One, Q-Act, FP-W")
+    #     set_quant_state(q_model, act_quant=False, weight_quant=True)
+    #     kwargs = dict(cali_data=calib_data, asym=True, warmup=0.2,
+    #                   act_quant=False, weight_quant=True,
+    #                   opt_mode='cs', batch_size=2, iters=iters_w,
+    #                   weight=0.01, b_range=[20, 2], prob=1.0,
+    #                   round_mode='learned_hard_sigmoid')
+    #     error=recon_model(solver, q_model, fp_model, **kwargs)  # 重构模型
+    #     high_error = [data for data in error if error.index(data) in index_list]
+    #     low_error = [data for data in error if error.index(data) not in index_list]
+    #     print("low_error_mean:", np.mean(low_error))
+    #     print("high_error_mean:", np.mean(high_error))
+    #     print("average_error:", np.mean(high_error + low_error))
+    #
+    #     print("Stage Two, Q-Act, Q-W")
+    #     set_quant_state(q_model, act_quant=True, weight_quant=True)
+    #     kwargs = dict(cali_data=calib_data, asym=True, warmup=0.2,
+    #                   act_quant=True, weight_quant=True,
+    #                   opt_mode='cs', batch_size=2, iters=iters,
+    #                   weight=0.01, b_range=[20, 2], prob=1.0,
+    #                   round_mode='learned_hard_sigmoid')
+    #     error=recon_model(solver, q_model, fp_model, **kwargs)
+    #     high_error = [data for data in error if error.index(data) in index_list]
+    #     low_error = [data for data in error if error.index(data) not in index_list]
+    #     print("low_error_mean:", np.mean(low_error))
+    #     print("high_error_mean:", np.mean(high_error))
+    #     print("average_error:", np.mean(high_error + low_error))
 
     # generate_exempt_cmp(wrapped_modules,error,index_list)
 
